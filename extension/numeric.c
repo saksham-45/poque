@@ -457,7 +457,7 @@ float64_binval(
         return NULL;
 	}
 
-    val = _PyFloat_Unpack8((unsigned char *)data, 0);
+    val = PyFloat_Unpack8((char *)data, 0);
     if (val == -1.0 && PyErr_Occurred()) {
         return NULL;
     }
@@ -476,7 +476,7 @@ float32_binval(
         return NULL;
 	}
 
-	val = _PyFloat_Unpack4((unsigned char *)data, 0);
+	val = PyFloat_Unpack4((char *)data, 0);
     if (val == -1.0 && PyErr_Occurred()) {
         return NULL;
     }
@@ -513,7 +513,7 @@ float_encode_at(
 	double v;
 
 	v = PyFloat_AS_DOUBLE(param);
-	if (_PyFloat_Pack8(v, (unsigned char *)loc, 0) < 0) {
+	if (PyFloat_Pack8(v, (char *)loc, 0) < 0) {
 		return -1;
 	}
 	return SIZEOF_DOUBLE;
@@ -557,9 +557,8 @@ static inline int
 decimal_check_infinite(PyObject *decimal) {
     PyObject *py_obj;
     int ret;
-    _Py_IDENTIFIER(is_infinite);
 
-    py_obj = _PyObject_CallMethodIdObjArgs(decimal, &PyId_is_infinite, NULL);
+    py_obj = PyObject_CallMethod(decimal, "is_infinite", NULL);
     if (py_obj == NULL) {
         return -1;
     }
@@ -577,9 +576,8 @@ static inline int
 decimal_check_nan(PyObject *decimal) {
     PyObject *py_obj;
     int ret;
-    _Py_IDENTIFIER(is_nan);
 
-    py_obj = _PyObject_CallMethodIdObjArgs(decimal, &PyId_is_nan, NULL);
+    py_obj = PyObject_CallMethod(decimal, "is_nan", NULL);
     if (py_obj == NULL) {
         return -1;
     }
@@ -629,10 +627,9 @@ decimal_examine(DecimalParamHandler *handler, PyObject *param)
         /* normal decimal */
         Py_ssize_t exp;
         int dec_weight, q, r;
-        _Py_IDENTIFIER(as_tuple);
 
         /* get sign, digits and exponent */
-        val = _PyObject_CallMethodIdObjArgs(param, &PyId_as_tuple, NULL);
+        val = PyObject_CallMethod(param, "as_tuple", NULL);
         if (val == NULL) {
             return -1;
         }

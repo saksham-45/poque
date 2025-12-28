@@ -8,7 +8,7 @@ add_float_to_tuple(PyObject *tup, char *data, int idx)
     double val;
     PyObject *float_val;
 
-    val = _PyFloat_Unpack8((unsigned char *)data, 0);
+    val = PyFloat_Unpack8((char *)data, 0);
     if (val == -1.0 && PyErr_Occurred()) {
         return -1;
     }

@@ -747,7 +747,7 @@ array_str_item(
             }
         }
         if (kar == '}' || kar == el_handler->delim) {
-            if (strncmp("NULL", data, 4) == 0) {
+            if (pos - data == 4 && strncmp("NULL", data, 4) == 0) {
                 if (PyList_Append(lst, Py_None) == -1) {
                     return NULL;
                 }

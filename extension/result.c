@@ -154,15 +154,17 @@ parse_column_number(PyObject *args, PyObject *keywds, int *column)
 static int
 Result_check_warnings(PoqueResult *self) {
     char *warning_msg;
+    int ret = 0;
     if (self->conn == NULL) {
         return 0;
     }
     warning_msg = self->conn->warning_msg;
     if (warning_msg != NULL) {
         self->conn->warning_msg = NULL;
-        return PyErr_WarnEx(PoqueWarning, warning_msg, 1);
+        ret = PyErr_WarnEx(PoqueWarning, warning_msg, 1);
+        PyMem_Free(warning_msg);
     }
-    return 0;
+    return ret;
 }
 
 

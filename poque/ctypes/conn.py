@@ -227,7 +227,8 @@ class Conn(c_void_p):
     def _notice_proc(self, p, result):
         try:
             sql_state = result.error_field(SQLSTATE)
-            if not sql_state or sql_state.startswith("01"):
+            # print(f"DEBUG: notice sql_state={sql_state} msg={result.error_message}")
+            if not sql_state or sql_state.startswith("01") or sql_state.startswith("00"):
                 self._warning_msg = result.error_message
         finally:
             # Result will be cleared by libpq. Set pointer to zero to prevent

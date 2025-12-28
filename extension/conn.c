@@ -87,12 +87,19 @@ static void
 Conn_notice_receiver(PoqueConn *self, const PGresult *res)
 {
     char *sql_state;
-
+    char *msg;
 
     sql_state = PQresultErrorField(res, PG_DIAG_SQLSTATE);
     if (sql_state == NULL || sql_state[0] == '\0' ||
             strncmp(sql_state, "01", 2) == 0 ) {
-        self->warning_msg = PQresultErrorMessage(res);
+        msg = PQresultErrorMessage(res);
+        if (msg) {
+            PyMem_Free(self->warning_msg);
+            self->warning_msg = PyMem_Malloc(strlen(msg) + 1);
+            if (self->warning_msg) {
+                strcpy(self->warning_msg, msg);
+            }
+        }
     }
 }
 
@@ -115,6 +122,7 @@ Conn_init(PoqueConn *self, PyObject *args, PyObject *kwds)
     self->last_command = NULL;
     self->last_oids = NULL;
     self->last_oids_len = 0;
+    self->warning_msg = NULL;
 
     args_len = PyTuple_Size(args);
     if (args_len == 0) {
@@ -180,6 +188,8 @@ Conn_finish(PoqueConn *self, PyObject *unused)
         self->last_oids = NULL;
         self->last_oids_len = 0;
     }
+    PyMem_Free(self->warning_msg);
+    self->warning_msg = NULL;
 
     PQfinish(self->conn);
     self->conn = NULL;
@@ -335,7 +345,7 @@ float_encode(PyObject *param, char **pg_param)
     }
 
     val = PyFloat_AS_DOUBLE(param);
-    if (_PyFloat_Pack8(val, (unsigned char *)v, 0) < 0) {
+    if (PyFloat_Pack8(val, (char *)v, 0) < 0) {
         return -1;
     }
     *pg_param = (char *)v;
@@ -588,9 +598,11 @@ Conn_exec_params(
             self->last_command = command;
             self->last_oids = param_types;
             self->last_oids_len = num_params;
+            param_types = NULL;
         }
         else {
             PyMem_Free(param_types);
+            param_types = NULL;
         }
 	}
     if (res == NULL) {
@@ -600,6 +612,9 @@ Conn_exec_params(
 end:
 
 	/* clean up */
+	if (!same) {
+	    PyMem_Free(param_types);
+	}
 	for (i = 0; i < handler_count; i++) {
 		PH_Free(param_handlers[i]);
 	}
@@ -846,6 +861,7 @@ static void
 Conn_dealloc(PoqueConn *self)
 {
     PQfinish(self->conn);
+    PyMem_Free(self->warning_msg);
     if (self->wr_list != NULL)
         PyObject_ClearWeakRefs((PyObject *) self);
     Py_TYPE(self)->tp_free((PyObject*)self);

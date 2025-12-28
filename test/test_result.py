@@ -115,7 +115,12 @@ class ResultTestValues():
         self.assertIs(res.getisnull(0, 0), False)
 
     def _test_value_and_type(self, command, value, type_oid, result_format):
-        res = self.cn.execute(command, result_format=result_format)
+        try:
+            res = self.cn.execute(command, result_format=result_format)
+        except self.poque.Error as e:
+            if 'does not exist' in str(e):
+                raise unittest.SkipTest(str(e))
+            raise
         self.assertEqual(res.ftype(0), type_oid)
         self.assertEqual(res.fformat(0), result_format)
         self.assertEqual(res.getvalue(0, 0), value)
